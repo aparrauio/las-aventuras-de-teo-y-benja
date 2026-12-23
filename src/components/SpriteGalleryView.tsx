@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Download, RotateCcw, Scissors, Upload } from 'lucide-react';
-import { SLOT_DEFINITIONS, SpriteAsset, SpriteSlotId } from '../types/game';
+import { SLOT_CATEGORY_ORDER, SLOT_DEFINITIONS, SpriteAsset, SpriteSlotId } from '../types/game';
 import { cropAndProcessImage, fileToSheetData, loadImageElement } from '../utils/imageProcessing';
 
 interface SpriteGalleryViewProps {
@@ -51,7 +51,15 @@ export const SpriteGalleryView: React.FC<SpriteGalleryViewProps> = ({
     const raw = await fileToSheetData(file);
     const img = await loadImageElement(raw.dataUrl);
     const maxDim =
-      slotId === 'background' || slotId === 'ground' || slotId === 'cover' ? 1100 : 520;
+      slotId === 'background' ||
+      slotId === 'background_2' ||
+      slotId === 'ground' ||
+      slotId === 'ground_2' ||
+      slotId === 'cover'
+        ? 1100
+        : slotId === 'boss_idle' || slotId === 'boss_hurt' || slotId === 'quicksand'
+          ? 800
+          : 520;
     const processed = cropAndProcessImage(img, {
       crop: { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight },
       rotation: 0,
@@ -288,8 +296,9 @@ export const SpriteGalleryView: React.FC<SpriteGalleryViewProps> = ({
       </div>
 
       {/* Categorized Grids */}
-      {(['hero', 'obstacles', 'rewards', 'decor', 'cover_art', 'world'] as const).map((cat) => {
+      {SLOT_CATEGORY_ORDER.map((cat) => {
         const items = SLOT_DEFINITIONS.filter((d) => d.category === cat);
+        if (items.length === 0) return null;
         return (
           <section key={cat} className="mb-8">
             <h2 className="mb-3 text-base font-semibold text-slate-900">

@@ -1,4 +1,4 @@
-import { GameDifficulty, SpriteAsset, SpriteSlotId, UploadedSheet } from '../types/game';
+import { DecorFilterMode, GameDifficulty, SpriteAsset, SpriteSlotId, UploadedSheet } from '../types/game';
 
 const DB_NAME = 'kids_runner_workshop_db';
 const DB_VERSION = 1;
@@ -14,6 +14,8 @@ export interface GameSettings {
   difficulty: GameDifficulty;
   highScore: number;
   muted: boolean;
+  decorFilter: DecorFilterMode;
+  decorForeground: boolean;
 }
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -24,6 +26,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   difficulty: 'gentle',
   highScore: 0,
   muted: false,
+  decorFilter: 'none',
+  decorForeground: false,
 };
 
 function openDb(): Promise<IDBDatabase> {

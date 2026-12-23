@@ -557,13 +557,386 @@ export function getStarterSprites(forceRefresh = false): Record<SpriteSlotId, Sp
     ctx.stroke();
   });
 
+  const hero1Attack = drawCanvasToUrl(120, 120, (ctx) => {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#3B82F6';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.roundRect(38, 48, 38, 38, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(62, 36, 21, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(50, 86);
+    ctx.lineTo(36, 106);
+    ctx.moveTo(66, 86);
+    ctx.lineTo(84, 104);
+    ctx.stroke();
+    // Energy blast fist
+    ctx.fillStyle = '#FACC15';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(98, 56, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const hero1Guard = drawCanvasToUrl(120, 120, (ctx) => {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#3B82F6';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.roundRect(36, 54, 38, 36, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(58, 42, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Shield in front
+    ctx.fillStyle = '#38BDF8';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.roundRect(76, 30, 26, 62, 12);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const hero2Attack = drawCanvasToUrl(120, 120, (ctx) => {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#F59E0B';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.roundRect(38, 48, 38, 38, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(62, 36, 21, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#EC4899';
+    ctx.beginPath();
+    ctx.arc(98, 56, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const hero2Guard = drawCanvasToUrl(120, 120, (ctx) => {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#F59E0B';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.roundRect(36, 54, 38, 36, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(58, 42, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F472B6';
+    ctx.beginPath();
+    ctx.roundRect(76, 30, 26, 62, 12);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const heroProjectile1 = drawCanvasToUrl(72, 48, (ctx) => {
+    ctx.fillStyle = '#38BDF8';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(10, 24);
+    ctx.lineTo(38, 10);
+    ctx.lineTo(64, 24);
+    ctx.lineTo(38, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(40, 24, 7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const heroProjectile2 = drawCanvasToUrl(72, 48, (ctx) => {
+    ctx.fillStyle = '#F472B6';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(40, 24, 22, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.arc(46, 24, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const enemyProjectile = drawCanvasToUrl(64, 64, (ctx) => {
+    ctx.fillStyle = '#EF4444';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(28, 32, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FB923C';
+    ctx.beginPath();
+    ctx.moveTo(42, 20);
+    ctx.lineTo(58, 32);
+    ctx.lineTo(42, 44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const bossIdle = drawCanvasToUrl(180, 180, (ctx) => {
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#7C3AED';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 5;
+    // Horns
+    ctx.beginPath();
+    ctx.moveTo(52, 42);
+    ctx.lineTo(36, 12);
+    ctx.lineTo(72, 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(118, 36);
+    ctx.lineTo(144, 12);
+    ctx.lineTo(132, 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Big body
+    ctx.beginPath();
+    ctx.roundRect(26, 36, 128, 128, 34);
+    ctx.fill();
+    ctx.stroke();
+    // Angry eyes facing left
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(62, 82, 14, 0, Math.PI * 2);
+    ctx.arc(102, 82, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#DC2626';
+    ctx.beginPath();
+    ctx.arc(57, 82, 6, 0, Math.PI * 2);
+    ctx.arc(97, 82, 6, 0, Math.PI * 2);
+    ctx.fill();
+    // Grumpy mouth
+    ctx.fillStyle = '#1E293B';
+    ctx.beginPath();
+    ctx.roundRect(48, 114, 68, 22, 8);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(58, 114, 12, 10);
+    ctx.fillRect(92, 114, 12, 10);
+  });
+
+  const bossHurt = drawCanvasToUrl(180, 180, (ctx) => {
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#EF4444';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(26, 36, 128, 128, 34);
+    ctx.fill();
+    ctx.stroke();
+    // X eyes
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(48, 70);
+    ctx.lineTo(74, 94);
+    ctx.moveTo(74, 70);
+    ctx.lineTo(48, 94);
+    ctx.moveTo(92, 70);
+    ctx.lineTo(118, 94);
+    ctx.moveTo(118, 70);
+    ctx.lineTo(92, 94);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(82, 128, 16, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  const starRing = drawCanvasToUrl(120, 150, (ctx) => {
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.ellipse(60, 75, 40, 56, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(60, 75, 47, 63, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(60, 75, 33, 49, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Little sparkles on ring
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.arc(60, 18, 7, 0, Math.PI * 2);
+    ctx.arc(60, 132, 7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const megaStar = drawCanvasToUrl(130, 130, (ctx) => {
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 54 : 25;
+      const a = (Math.PI / 5) * i - Math.PI / 2;
+      const x = 65 + Math.cos(a) * r;
+      const y = 65 + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Happy eyes on Mega Star
+    ctx.fillStyle = '#1E293B';
+    ctx.beginPath();
+    ctx.arc(54, 62, 4.5, 0, Math.PI * 2);
+    ctx.arc(76, 62, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(65, 70, 9, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+  });
+
+  const quicksand = drawCanvasToUrl(240, 70, (ctx) => {
+    ctx.fillStyle = '#D97706';
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(120, 40, 110, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#FDE68A';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(120, 40, 72, 13, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(120, 40, 34, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  const stompPoof = drawCanvasToUrl(100, 100, (ctx) => {
+    ctx.fillStyle = '#FEF08A';
+    ctx.strokeStyle = '#EA580C';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const r = i % 2 === 0 ? 40 : 22;
+      const a = (Math.PI * 2 * i) / 16;
+      const x = 50 + Math.cos(a) * r;
+      const y = 50 + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const background2 = drawCanvasToUrl(960, 460, (ctx) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, 460);
+    grad.addColorStop(0, '#312E81');
+    grad.addColorStop(0.55, '#6D28D9');
+    grad.addColorStop(1, '#F59E0B');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 960, 460);
+    // Little stars
+    ctx.fillStyle = '#FEF9C3';
+    for (let i = 0; i < 28; i++) {
+      const x = (i * 97) % 940 + 10;
+      const y = (i * 43) % 210 + 15;
+      ctx.beginPath();
+      ctx.arc(x, y, i % 3 === 0 ? 2.5 : 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Distant dusk mountains
+    ctx.fillStyle = '#4C1D95';
+    ctx.beginPath();
+    ctx.moveTo(0, 460);
+    ctx.lineTo(180, 270);
+    ctx.lineTo(360, 410);
+    ctx.lineTo(590, 240);
+    ctx.lineTo(820, 390);
+    ctx.lineTo(960, 310);
+    ctx.lineTo(960, 460);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  const ground2 = drawCanvasToUrl(320, 80, (ctx) => {
+    ctx.fillStyle = '#7C2D12';
+    ctx.fillRect(0, 22, 320, 58);
+    ctx.fillStyle = '#EA580C';
+    ctx.fillRect(0, 0, 320, 26);
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(320, 2);
+    ctx.moveTo(0, 26);
+    ctx.lineTo(320, 26);
+    ctx.stroke();
+  });
+
+  const skyDecor2 = drawCanvasToUrl(120, 120, (ctx) => {
+    ctx.fillStyle = '#FDE047';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(60, 60, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(60, 60, 48, 14, -0.35, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
   cachedStarters = {
     hero_run_1: make('hero_run_1', drawHero(1)),
     hero_run_2: make('hero_run_2', drawHero(2)),
     hero_run_3: make('hero_run_3', drawHero(3)),
     hero_run_4: make('hero_run_4', drawHero(4)),
     hero_run_5: make('hero_run_5', drawHero(5)),
+    hero_1_attack: make('hero_1_attack', hero1Attack),
+    hero_1_guard: make('hero_1_guard', hero1Guard),
+    hero_1_projectile: make('hero_1_projectile', heroProjectile1),
     hero_2: make('hero_2', drawHero2()),
+    hero_2_attack: make('hero_2_attack', hero2Attack),
+    hero_2_guard: make('hero_2_guard', hero2Guard),
+    hero_2_projectile: make('hero_2_projectile', heroProjectile2),
     obstacle_ground_1: make('obstacle_ground_1', obstacle1),
     obstacle_ground_2: make('obstacle_ground_2', obstacle2),
     obstacle_ground_3: make('obstacle_ground_3', obstacle3),
@@ -572,6 +945,19 @@ export function getStarterSprites(forceRefresh = false): Record<SpriteSlotId, Sp
     obstacle_ground_6: make('obstacle_ground_6', obstacle3),
     obstacle_ground_7: make('obstacle_ground_7', obstacle1),
     obstacle_air: make('obstacle_air', obstacleAir),
+    level2_enemy_1: make('level2_enemy_1', obstacle3),
+    level2_enemy_2: make('level2_enemy_2', obstacle2),
+    level2_enemy_3: make('level2_enemy_3', obstacle1),
+    enemy_projectile_1: make('enemy_projectile_1', enemyProjectile),
+    enemy_projectile_2: make('enemy_projectile_2', enemyProjectile),
+    enemy_projectile_3: make('enemy_projectile_3', enemyProjectile),
+    boss_idle: make('boss_idle', bossIdle),
+    boss_hurt: make('boss_hurt', bossHurt),
+    boss_projectile: make('boss_projectile', enemyProjectile),
+    star_ring: make('star_ring', starRing),
+    mega_star: make('mega_star', megaStar),
+    quicksand: make('quicksand', quicksand),
+    stomp_poof: make('stomp_poof', stompPoof),
     collectible: make('collectible', collectible),
     collectible_2: make('collectible_2', collectible2),
     collectible_3: make('collectible_3', collectible3),
@@ -580,7 +966,10 @@ export function getStarterSprites(forceRefresh = false): Record<SpriteSlotId, Sp
     heart: make('heart', heart),
     ground: make('ground', ground),
     background: make('background', background),
+    ground_2: make('ground_2', ground2),
+    background_2: make('background_2', background2),
     sky_decor: make('sky_decor', skyDecor),
+    sky_decor_2: make('sky_decor_2', skyDecor2),
     decor_1: make('decor_1', decorTree),
     decor_2: make('decor_2', decorFlower),
     decor_3: make('decor_3', decorTree),

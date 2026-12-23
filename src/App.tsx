@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RunnerGameCanvas } from './components/RunnerGameCanvas';
-import { GameDifficulty, SpriteAsset, SpriteSlotId } from './types/game';
+import { DecorFilterMode, GameDifficulty, SpriteAsset, SpriteSlotId } from './types/game';
 import { getStarterSprites } from './utils/starterSprites';
 import {
   GameSettings,
@@ -20,6 +20,8 @@ export default function App() {
     difficulty: 'gentle',
     highScore: 0,
     muted: false,
+    decorFilter: 'none',
+    decorForeground: false,
   });
   const [hydrated, setHydrated] = useState(false);
 
@@ -41,7 +43,7 @@ export default function App() {
     };
   }, []);
 
-  // Hydrate persisted custom sprites and game settings from IndexedDB (and optional ./default-pack.json for GitHub Pages)
+  // Hydrate persisted custom sprites and settings from IndexedDB + optional ./default-pack.json
   useEffect(() => {
     let cancelled = false;
     const loadBundledPack = async (): Promise<{
@@ -49,6 +51,8 @@ export default function App() {
       gameTitle?: string;
       hero1Name?: string;
       hero2Name?: string;
+      decorFilter?: DecorFilterMode;
+      decorForeground?: boolean;
     } | null> => {
       try {
         const res = await fetch('./default-pack.json');
@@ -62,6 +66,8 @@ export default function App() {
           gameTitle?: string;
           hero1Name?: string;
           hero2Name?: string;
+          decorFilter?: DecorFilterMode;
+          decorForeground?: boolean;
         };
         return parsed && parsed.sprites ? parsed : null;
       } catch {
@@ -89,6 +95,10 @@ export default function App() {
           if (bundledPack.gameTitle) nextSettings.title = bundledPack.gameTitle;
           if (bundledPack.hero1Name) nextSettings.hero1Name = bundledPack.hero1Name;
           if (bundledPack.hero2Name) nextSettings.hero2Name = bundledPack.hero2Name;
+          if (bundledPack.decorFilter) nextSettings.decorFilter = bundledPack.decorFilter;
+          if (typeof bundledPack.decorForeground === 'boolean') {
+            nextSettings.decorForeground = bundledPack.decorForeground;
+          }
         }
         setSettings(nextSettings);
         setHydrated(true);
@@ -134,6 +144,8 @@ export default function App() {
           difficulty={settings.difficulty}
           highScore={settings.highScore}
           muted={settings.muted}
+          decorFilter={settings.decorFilter}
+          decorForeground={settings.decorForeground}
           onChangeActiveHero={(activeHero) => updateSettings({ activeHero })}
           onChangeDifficulty={(difficulty: GameDifficulty) => updateSettings({ difficulty })}
           onToggleMute={() => updateSettings({ muted: !settings.muted })}

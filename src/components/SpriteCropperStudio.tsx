@@ -3,15 +3,18 @@ import {
   Check,
   FlipHorizontal2,
   ImagePlus,
+  Lasso,
   Maximize2,
   RotateCw,
   ScanSearch,
   Scissors,
+  SquareDashed,
   Trash2,
   Upload,
 } from 'lucide-react';
 import {
   CropRect,
+  SLOT_CATEGORY_ORDER,
   SLOT_DEFINITIONS,
   SpriteAsset,
   SpriteSlotId,
@@ -19,6 +22,7 @@ import {
 } from '../types/game';
 import {
   cropAndProcessImage,
+  CropPoint,
   detectDrawingBoxes,
   fileToSheetData,
   loadImageElement,
@@ -37,9 +41,12 @@ interface SpriteCropperStudioProps {
   onGoToPlay: () => void;
 }
 
+type CropToolMode = 'lasso' | 'rect';
+
 type DragMode =
   | { type: 'none' }
   | { type: 'creating'; startX: number; startY: number }
+  | { type: 'drawing_lasso' }
   | { type: 'moving'; startX: number; startY: number; initialCrop: CropRect }
   | {
       type: 'resizing';
@@ -72,7 +79,10 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
   );
 
   const [sheetImg, setSheetImg] = useState<HTMLImageElement | null>(null);
+  const [cropTool, setCropTool] = useState<CropToolMode>('lasso');
   const [crop, setCrop] = useState<CropRect | null>(null);
+  const [lassoPoints, setLassoPoints] = useState<CropPoint[]>([]);
+  const [isDrawingLasso, setIsDrawingLasso] = useState(false);
   const [detectedBoxes, setDetectedBoxes] = useState<CropRect[]>([]);
   const [rotation, setRotation] = useState<0 | 90 | 180 | 270>(0);
   const [flipH, setFlipH] = useState(false);
@@ -107,6 +117,8 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
     if (!activeSheet) {
       setSheetImg(null);
       setCrop(null);
+      setLassoPoints([]);
+      setIsDrawingLasso(false);
       setDetectedBoxes([]);
       setPreviewResult(null);
       return;
@@ -118,9 +130,11 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
         setSheetImg(img);
         setRotation(0);
         setFlipH(false);
+        setLassoPoints([]);
+        setIsDrawingLasso(false);
         setDetectedBoxes([]);
 
-        // Default initial selection: center 40% box so preview works immediately
+        // Default initial selection: center box so preview works immediately
         const defaultW = Math.round(img.naturalWidth * 0.36);
         const defaultH = Math.round(img.naturalHeight * 0.36);
         setCrop({
@@ -173,20 +187,31 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
 
   // Live preview processing (debounced lightly for slider smoothness)
   useEffect(() => {
-    if (!sheetImg || !crop || crop.width < 6 || crop.height < 6) {
-      setPreviewResult(null);
+    if (!sheetImg || !crop || crop.width < 6 || crop.height < 6 || isDrawingLasso) {
+      if (!crop || crop.width < 6 || crop.height < 6) {
+        setPreviewResult(null);
+      }
       return;
     }
 
     const timer = window.setTimeout(() => {
       const maxDim =
-        selectedSlot === 'background' || selectedSlot === 'ground' || selectedSlot === 'cover'
+        selectedSlot === 'background' ||
+        selectedSlot === 'background_2' ||
+        selectedSlot === 'ground' ||
+        selectedSlot === 'ground_2' ||
+        selectedSlot === 'cover'
           ? 1100
-          : selectedSlot === 'cover_hero_1_name' || selectedSlot === 'cover_hero_2_name'
+          : selectedSlot === 'cover_hero_1_name' ||
+              selectedSlot === 'cover_hero_2_name' ||
+              selectedSlot === 'boss_idle' ||
+              selectedSlot === 'boss_hurt' ||
+              selectedSlot === 'quicksand'
             ? 800
             : 520;
       const result = cropAndProcessImage(sheetImg, {
         crop,
+        polygon: lassoPoints.length >= 3 ? lassoPoints : undefined,
         rotation,
         flipH,
         removeWhiteBg,
@@ -202,6 +227,8 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
   }, [
     sheetImg,
     crop,
+    lassoPoints,
+    isDrawingLasso,
     rotation,
     flipH,
     removeWhiteBg,
@@ -261,12 +288,21 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
 
     e.currentTarget.setPointerCapture(e.pointerId);
     const pt = clientToImageCoords(e.clientX, e.clientY);
+
+    if (cropTool === 'lasso') {
+      dragModeRef.current = { type: 'drawing_lasso' };
+      setIsDrawingLasso(true);
+      setLassoPoints([pt]);
+      return;
+    }
+
+    setLassoPoints([]);
     dragModeRef.current = { type: 'creating', startX: pt.x, startY: pt.y };
     setCrop({ x: pt.x, y: pt.y, width: 1, height: 1 });
   };
 
   const handlePointerDownBox = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!crop) return;
+    if (!crop || cropTool === 'lasso') return;
     e.stopPropagation();
     stageRef.current?.setPointerCapture(e.pointerId);
     const pt = clientToImageCoords(e.clientX, e.clientY);
@@ -282,7 +318,7 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
     e: React.PointerEvent<HTMLButtonElement>,
     handle: 'nw' | 'ne' | 'sw' | 'se'
   ) => {
-    if (!crop) return;
+    if (!crop || cropTool === 'lasso') return;
     e.stopPropagation();
     stageRef.current?.setPointerCapture(e.pointerId);
     const pt = clientToImageCoords(e.clientX, e.clientY);
@@ -302,7 +338,17 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
     const maxW = sheetImg.naturalWidth;
     const maxH = sheetImg.naturalHeight;
 
-    if (mode.type === 'creating') {
+    if (mode.type === 'drawing_lasso') {
+      const minStepImg = 4 / Math.max(0.1, displayMetrics.scale);
+      setLassoPoints((prev) => {
+        if (prev.length === 0) return [pt];
+        const last = prev[prev.length - 1];
+        const dx = pt.x - last.x;
+        const dy = pt.y - last.y;
+        if (dx * dx + dy * dy < minStepImg * minStepImg) return prev;
+        return [...prev, pt];
+      });
+    } else if (mode.type === 'creating') {
       const x = Math.min(mode.startX, pt.x);
       const y = Math.min(mode.startY, pt.y);
       const width = Math.max(8, Math.abs(pt.x - mode.startX));
@@ -344,7 +390,30 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
   };
 
   const handlePointerUpStage = () => {
+    const mode = dragModeRef.current;
     dragModeRef.current = { type: 'none' };
+
+    if (mode.type === 'drawing_lasso') {
+      setIsDrawingLasso(false);
+      setLassoPoints((pts) => {
+        if (pts.length < 3) return [];
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const p of pts) {
+          if (p.x < minX) minX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y > maxY) maxY = p.y;
+        }
+        const width = maxX - minX;
+        const height = maxY - minY;
+        if (width < 8 || height < 8) return [];
+        setCrop({ x: minX, y: minY, width, height });
+        return pts;
+      });
+    }
   };
 
   const handleAutoDetect = () => {
@@ -352,12 +421,16 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
     const found = detectDrawingBoxes(sheetImg, tolerance);
     setDetectedBoxes(found);
     if (found.length > 0) {
+      setLassoPoints([]);
+      setCropTool('rect');
       setCrop(found[0]);
     }
   };
 
   const handleSelectFullSheet = () => {
     if (!sheetImg) return;
+    setLassoPoints([]);
+    setCropTool('rect');
     setCrop({
       x: 0,
       y: 0,
@@ -504,6 +577,37 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
               {/* Stage Action Strip */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* Segmented Tool Switch: Freehand Lasso vs Rectangle */}
+                  <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setCropTool('lasso')}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        cropTool === 'lasso'
+                          ? 'bg-white text-blue-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Lasso className="h-3.5 w-3.5" />
+                      Lazo libre
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCropTool('rect');
+                        setLassoPoints([]);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        cropTool === 'rect'
+                          ? 'bg-white text-blue-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <SquareDashed className="h-3.5 w-3.5" />
+                      Rectángulo
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={handleAutoDetect}
@@ -522,7 +626,7 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
                   </button>
                   {detectedBoxes.length > 0 && (
                     <span className="text-xs text-slate-500">
-                      {detectedBoxes.length} dibujos detectados · haz clic en uno para seleccionarlo
+                      {detectedBoxes.length} dibujos detectados
                     </span>
                   )}
                 </div>
@@ -541,8 +645,8 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
                 onPointerMove={handlePointerMoveStage}
                 onPointerUp={handlePointerUpStage}
                 className={`relative h-[500px] w-full select-none overflow-hidden rounded-xl border bg-slate-100 touch-none ${
-                  isDraggingFiles ? 'border-blue-500 ring-2 ring-blue-200' : 'border-slate-200'
-                }`}
+                  cropTool === 'lasso' ? 'cursor-crosshair' : ''
+                } ${isDraggingFiles ? 'border-blue-500 ring-2 ring-blue-200' : 'border-slate-200'}`}
               >
                 {sheetImg && (
                   <>
@@ -566,6 +670,7 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
                       const width = box.width * displayMetrics.scale;
                       const height = box.height * displayMetrics.scale;
                       const isCurrent =
+                        lassoPoints.length === 0 &&
                         crop &&
                         Math.abs(crop.x - box.x) < 4 &&
                         Math.abs(crop.y - box.y) < 4 &&
@@ -580,6 +685,8 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
                           data-ignore-stage-drag="true"
                           onClick={(ev) => {
                             ev.stopPropagation();
+                            setLassoPoints([]);
+                            setCropTool('rect');
                             setCrop({ ...box });
                           }}
                           style={{ left, top, width, height }}
@@ -589,8 +696,62 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
                       );
                     })}
 
-                    {/* Active Crop Selection Rectangle */}
-                    {crop && (
+                    {/* Freehand Lasso SVG Overlay */}
+                    {lassoPoints.length > 1 && (
+                      <svg
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                        width={stageSize.width}
+                        height={stageSize.height}
+                      >
+                        {(() => {
+                          const screenPts = lassoPoints.map((p) => ({
+                            x: displayMetrics.offsetX + p.x * displayMetrics.scale,
+                            y: displayMetrics.offsetY + p.y * displayMetrics.scale,
+                          }));
+                          const polyPath =
+                            screenPts
+                              .map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+                              .join(' ') + (isDrawingLasso ? '' : ' Z');
+                          const maskPath = `M0,0 H${stageSize.width} V${stageSize.height} H0 Z ${polyPath}${
+                            isDrawingLasso ? ' Z' : ''
+                          }`;
+
+                          return (
+                            <>
+                              {!isDrawingLasso && (
+                                <path
+                                  d={maskPath}
+                                  fill="rgba(15, 23, 42, 0.38)"
+                                  fillRule="evenodd"
+                                />
+                              )}
+                              <path
+                                d={polyPath}
+                                fill="rgba(59, 130, 246, 0.12)"
+                                stroke="#2563EB"
+                                strokeWidth={2.5}
+                                strokeLinejoin="round"
+                                strokeLinecap="round"
+                                strokeDasharray={isDrawingLasso ? '6 4' : undefined}
+                              />
+                              {isDrawingLasso && screenPts[0] && (
+                                <circle
+                                  cx={screenPts[0].x}
+                                  cy={screenPts[0].y}
+                                  r={5}
+                                  fill="#2563EB"
+                                  stroke="#FFFFFF"
+                                  strokeWidth={2}
+                                />
+                              )}
+                            </>
+                          );
+                        })()}
+                      </svg>
+                    )}
+
+                    {/* Active Crop Selection Rectangle (when not using a freehand lasso) */}
+                    {crop && lassoPoints.length === 0 && (
                       <div
                         onPointerDown={handlePointerDownBox}
                         style={{
@@ -599,28 +760,31 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
                           width: `${crop.width * displayMetrics.scale}px`,
                           height: `${crop.height * displayMetrics.scale}px`,
                         }}
-                        className="absolute cursor-move border-2 border-blue-600 bg-blue-500/10 shadow-[0_0_0_9999px_rgba(15,23,42,0.38)]"
+                        className={`absolute border-2 border-blue-600 bg-blue-500/10 shadow-[0_0_0_9999px_rgba(15,23,42,0.38)] ${
+                          cropTool === 'rect' ? 'cursor-move' : 'pointer-events-none'
+                        }`}
                       >
-                        {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => {
-                          const posClass =
-                            corner === 'nw'
-                              ? '-left-2 -top-2 cursor-nwse-resize'
-                              : corner === 'ne'
-                                ? '-right-2 -top-2 cursor-nesw-resize'
-                                : corner === 'sw'
-                                  ? '-left-2 -bottom-2 cursor-nesw-resize'
-                                  : '-right-2 -bottom-2 cursor-nwse-resize';
+                        {cropTool === 'rect' &&
+                          (['nw', 'ne', 'sw', 'se'] as const).map((corner) => {
+                            const posClass =
+                              corner === 'nw'
+                                ? '-left-2 -top-2 cursor-nwse-resize'
+                                : corner === 'ne'
+                                  ? '-right-2 -top-2 cursor-nesw-resize'
+                                  : corner === 'sw'
+                                    ? '-left-2 -bottom-2 cursor-nesw-resize'
+                                    : '-right-2 -bottom-2 cursor-nwse-resize';
 
-                          return (
-                            <button
-                              key={corner}
-                              type="button"
-                              aria-label={`Ajustar esquina ${corner}`}
-                              onPointerDown={(ev) => handlePointerDownHandle(ev, corner)}
-                              className={`absolute h-4 w-4 rounded-sm border-2 border-blue-600 bg-white ${posClass}`}
-                            />
-                          );
-                        })}
+                            return (
+                              <button
+                                key={corner}
+                                type="button"
+                                aria-label={`Ajustar esquina ${corner}`}
+                                onPointerDown={(ev) => handlePointerDownHandle(ev, corner)}
+                                className={`absolute h-4 w-4 rounded-sm border-2 border-blue-600 bg-white ${posClass}`}
+                              />
+                            );
+                          })}
                       </div>
                     )}
                   </>
@@ -636,7 +800,15 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
               </div>
 
               <p className="text-xs text-slate-500">
-                Arrastra sobre la hoja para encerrar cualquier dibujo, o usa <strong>Detectar dibujos</strong> para marcarlos automáticamente.
+                {cropTool === 'lasso' ? (
+                  <>
+                    <strong>Lazo libre activo:</strong> mantén presionado el mouse y rodea el dibujo a mano alzada; al soltar se cierra el recorte automáticamente sin tocar dibujos vecinos.
+                  </>
+                ) : (
+                  <>
+                    Arrastra sobre la hoja para hacer un recorte rectangular, o cambia a <strong>Lazo libre</strong> si los dibujos están muy pegados.
+                  </>
+                )}
               </p>
             </>
           ) : (
@@ -784,8 +956,9 @@ export const SpriteCropperStudio: React.FC<SpriteCropperStudioProps> = ({
               onChange={(e) => onSelectSlot(e.target.value as SpriteSlotId)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
             >
-              {(['hero', 'obstacles', 'rewards', 'decor', 'cover_art', 'world'] as const).map((cat) => {
+              {SLOT_CATEGORY_ORDER.map((cat) => {
                 const items = SLOT_DEFINITIONS.filter((d) => d.category === cat);
+                if (items.length === 0) return null;
                 return (
                   <optgroup key={cat} label={items[0].categoryLabel}>
                     {items.map((def) => {

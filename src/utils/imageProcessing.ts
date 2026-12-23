@@ -1,7 +1,13 @@
 import { CropRect } from '../types/game';
 
+export interface CropPoint {
+  x: number;
+  y: number;
+}
+
 export interface ProcessCropOptions {
   crop: CropRect;
+  polygon?: CropPoint[];
   rotation: 0 | 90 | 180 | 270;
   flipH: boolean;
   removeWhiteBg: boolean;
@@ -81,6 +87,7 @@ export function cropAndProcessImage(
 ): ProcessedResult {
   const {
     crop,
+    polygon,
     rotation,
     flipH,
     removeWhiteBg,
@@ -117,6 +124,19 @@ export function cropAndProcessImage(
 
   const drawW = rotatedSwap ? targetH : targetW;
   const drawH = rotatedSwap ? targetW : targetH;
+
+  if (polygon && polygon.length >= 3) {
+    ctx.beginPath();
+    polygon.forEach((pt, idx) => {
+      const lx = -drawW / 2 + ((pt.x - sx) / sw) * drawW;
+      const ly = -drawH / 2 + ((pt.y - sy) / sh) * drawH;
+      if (idx === 0) ctx.moveTo(lx, ly);
+      else ctx.lineTo(lx, ly);
+    });
+    ctx.closePath();
+    ctx.clip();
+  }
+
   ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
   ctx.restore();
 
